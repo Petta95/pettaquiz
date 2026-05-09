@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Film</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+    </style>
+    <link rel="stylesheet" href="assets/css/styleIndovina.css" />
+
+</head>
+<body class="flex flex-col items-center">
+
+    <nav class="w-full bg-white/80 backdrop-blur-md p-4 shadow-sm flex justify-between items-center z-40 border-b border-green-100 px-8">
+        <div id="global-scores" class="flex gap-6"></div>
+        <div class="flex gap-3">
+            <button onclick="window.location.href='menu.html'" class="text-xs font-bold border-2 border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 uppercase">Home</button>
+            <button onclick="window.location.href='index.html?edit=true'" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-black uppercase">Squadre</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-start justify-center w-full p-4">
+        
+        <div id="game-arena" class="w-full flex flex-col items-center animate-pop">
+            <div class="indovina-chi-box relative">
+                <div class="flex justify-between w-full mb-4 px-4 items-center">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-green-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Indovina il film</span>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm"></span>
+                    </div>
+                    <button onclick="endRound()" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-red-600 hover:text-white transition-all border border-red-100">
+                        Termina Round
+                    </button>
+                </div>
+
+                <div class="img-wrapper">
+                    <img id="indovina-chi-img" src="" alt="Film">
+                </div>
+
+                <div id="reveal-box" class="hidden mt-4 animate-pop text-center">
+                    <p class="text-[10px] font-black uppercase text-green-600 tracking-widest mb-1">Il film è:</p>
+                    <h2 id="indovina-chi-name" class="text-3xl md:text-5xl font-black text-slate-800 uppercase tracking-tighter"></h2>
+                </div>
+
+                <div class="flex justify-center gap-6 mt-6 mb-2">
+                    <button id="btn-reveal" onclick="reveal()" class="bg-green-600 hover:bg-green-700 text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
+                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="master-console">
+        </div>
+
+    <div id="result-popup" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-12 rounded-[4rem] text-center max-w-md w-full shadow-2xl animate-pop">
+            <div id="res-icon" class="text-8xl mb-6"></div>
+            <h2 id="res-title" class="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Vincitore del Round</h2>
+            <h3 id="res-name" class="text-4xl font-black text-slate-800 mb-8 tracking-tighter"></h3>
+            <button onclick="window.location.href='menu.html'" class="w-full bg-green-600 text-white font-black py-5 rounded-3xl text-xl hover:bg-green-700">TORNA AL MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Metti qui i nomi estratti con il comando CMD: vai in cartella con i file e usa dir /b /a-d | clip
+        const listaFile = [
+            "2 Single a Nozze.png",
+"2012.png",
+"A Beautiful Mind.jpg",
+"Ace Ventura.jpg",
+"Alien vs Predator.jpg",
+"American Beauty.jpg",
+"American Pie.jpg",
+"Amici Amanti e.jpg",
+"Amici di Letto.jpg",
+"Anarchia la notte del giudizio.jpg",
+"Asilo dei Papà.jpg",
+"Asterix e Obelix.jpg",
+"Avatar.jpg",
+"Babbo Bastardo.jpg",
+"Bad Boys.jpg",
+"Bastardi Senza Gloria.jpg",
+"Benvenuti a Zombieland.jpg",
+"Benvenuto Presidente.jpg",
+"Big Daddy.jpg",
+"Birdman.jpg",
+"Bling Ring.jpg",
+"Bodyguards.jpg",
+"Breaking Bad.jpg",
+"Bugs Life.jpg",
+"Cacciatore di Taglie.jpg",
+"Cado dalle Nubi.jpg",
+"Cambia la tua Vita con un Click.jpg",
+"Cattivissimo Me.jpg",
+"Cigno Nero.jpg",
+"Colpa delle Stelle.jpg",
+"Così è la Vita.png",
+"Dark Shadows.jpg",
+"Deadpool.jpg",
+"Digimon.jpg",
+"District 9.jpg",
+"Disturbia.jpg",
+"Divergent.jpg",
+"Django.jpg",
+"Dodgeball.jpg",
+"Dragon Trainer.jpg",
+"Due Fantagenitori.jpg",
+"Duplex.jpg",
+"elenco.txt",
+"Fast & Furious.jpg",
+"Fatti Strafatti e Strafighe.jpg",
+"Fight Club.jpg",
+"Forrest Gump.jpg",
+"Frankenstein Jr.jpg",
+"From Paris with Love.jpg",
+"Fury.png",
+"Game of Thrones.jpeg",
+"Genitori in Trappola.jpg",
+"Ghost.jpg",
+"Gli Aristogatti.jpg",
+"Gli Stagisti.jpg",
+"Godzilla.jpg",
+"Good Will Hunting.jpg",
+"Gravity.jpg",
+"Grease.jpg",
+"Hannibal.jpg",
+"Harry Potter e il Calice di Fuoco.jpg",
+"High School Musical.jpg",
+"Hilary Duff da liceale a popstar.jpg",
+"Hitch.jpg",
+"Hook Capitan Uncino.jpg",
+"Hunger Games.jpg",
+"I Nuovi mini Ninja.jpg",
+"I Sogni Segreti di Walter Mitty.jpg",
+"I Soliti Idioti.jpg",
+"Il Bambino con il pigiama a righe.jpg",
+"Il Curioso Caso di Benjamin Button.jpg",
+"Il Diavolo Veste Prada.png",
+"Il Dittatore.jpg",
+"Il Gladiatore.jpg",
+"Il Grande Gatsby.jpg",
+"Il Grinch.jpg",
+"Il Lato Positivo.jpg",
+"Il Mio Grande Grosso Matrimonio Greco.jpg",
+"Il Padrino.jpg",
+"Il Pianeta delle Scimmie.jpg",
+"Il Professore Matto.jpg",
+"Il Signore Degli Anelli.jpg",
+"Indiana Jones.jpeg",
+"Indipendence Day.jpg",
+"Inside Out.jpeg",
+"Io Prima di Te.jpg",
+"Io Robot.png",
+"Io Sono Leggenda.jpg",
+"Io vi Troverò.jpg",
+"Jackass.jpg",
+"James Bond.jpg",
+"Johnny English.jpg",
+"Jumanji.jpg",
+"Karate Kid.jpg",
+"Kickass.jpg",
+"Kill Bill.jpg",
+"King Arthur.jpg",
+"L'attimo Fuggente.jpg",
+"L'ultimo Samurai.jpg",
+"L'uomo Bicentenario.jpg",
+"La Bussola d'Oro.jpg",
+"La Spada nella Roccia.jpg",
+"La Vita di Adele.jpg",
+"La vita di Pi.jpg",
+"La Vita è Bella.jpg",
+"Le Follie dell'imperatore.jpg",
+"Le Pagine della Nostra Vita.jpg",
+"Leone il Cane Fifone.jpg",
+"Lights Out.png",
+"Lo Hobbit.jpg",
+"Looney Tunes Back in Action.jpg",
+"Lost.jpg",
+"Mad Max.jpg",
+"Magic Mike.jpg",
+"Mamma ho Perso l'Aereo.jpg",
+"Man in Black.jpg",
+"Mary Poppins.jpg",
+"Matilde sei Mitica.jpg",
+"Matrix.jpg",
+"Maze Runner.jpg",
+"Mission Impossible.jpg",
+"Mordecai.jpg",
+"Mr & Mrs Smith.jpg",
+"Mrs Doubtfire.jpg",
+"Mulan.jpg",
+"Nana.jpg",
+"Narnia.jpg",
+"Nemico Pubblico.jpg",
+"Never Back Down.jpg",
+"Neverland.jpg",
+"Notte da Leoni.jpg",
+"Notte Prima Degli Esami.jpg",
+"One Day.jpg",
+"Paranormal Activity.jpg",
+"Pirati dei Caraibi.jpg",
+"Pretty Woman.jpg",
+"Prince of Persia.jpg",
+"Project X.jpg",
+"Pulp Fiction.jpg",
+"Quasi Amici.jpg",
+"Ratatouille.png",
+"Red & Toby.jpg",
+"Resident Evil.jpg",
+"Ricerca della Felicità.jpg",
+"Ritorno al Futuro.jpg",
+"Robin Hood.jpg",
+"Rocky.jpg",
+"Saw.jpg",
+"Scary Movie 3.jpg",
+"Scemo & più Scemo.jpg",
+"School of Rock.jpg",
+"Senti Chi Parla.jpg",
+"Sette Anime.jpg",
+"Seven.jpg",
+"Shaolin Soccer.png",
+"Sharknado.jpg",
+"Sherlock Holmes.jpg",
+"Sherlock.png",
+"Shining.jpg",
+"Shutter Island.png",
+"Sin City.jpg",
+"Sister Act.jpg",
+"Sognando Beckam.jpg",
+"SOS Tata.jpg",
+"Space Jam.jpg",
+"Spiderman.jpg",
+"Star Wars 2.jpg",
+"Step Up.jpg",
+"Suicide Squad.jpg",
+"Tata Matilda.jpg",
+"Tesoro mi si sono Ristretti i Ragazzi.jpg",
+"The Big Bang Theory.jpg",
+"The Dark Knight.jpeg",
+"The Day After Tomorrow.jpg",
+"The Fighter.jpg",
+"The Lone Ranger.jpg",
+"The Martian.jpg",
+"The Millionaire.jpg",
+"The Ring.png",
+"The Social Network.jpg",
+"The Walking Dead.jpg",
+"The Wolf Of Wall Street.jpg",
+"Ti Presento i Miei.jpg",
+"Titanic.jpg",
+"TomorrowLand.jpg",
+"Top Gun.jpg",
+"Transformers.jpg",
+"Trascendence.jpg",
+"Tre Uomini e una Gamba.jpg",
+"Tron Legacy.jpg",
+"Troy.jpg",
+"Truman Show.jpg",
+"Tutti Pazzi per Mary.jpg",
+"Twilight.jpg",
+"Un topolino sotto sfratto.jpg",
+"Un'Impresa da Dio.jpg",
+"Una Serie di Sfortunati Eventi.jpg",
+"Una Settimana da Dio.png",
+"Weekend da Bamboccioni.jpg",
+"World War Z.jpg",
+"Zoolander.jpg"
+        ];
+
+        const basePath = "assets/images/film/";
+        let teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+        let currentList = [...listaFile].sort(() => 0.5 - Math.random());
+        let idx = 0;
+        let roundScores = {}; // Punti solo per questo round
+
+        function init() {
+            teams.forEach(t => roundScores[t.id] = 0);
+            renderMaster();
+            updateGlobalUI();
+            showfilm();
+        }
+
+        function showfilm() {
+            const file = currentList[idx];
+            document.getElementById('indovina-chi-img').src = basePath + file;
+            document.getElementById('q-counter').innerText = `${idx + 1} / ${currentList.length}`;
+            
+            let nomePulito = file.substring(0, file.lastIndexOf('.')).replace(/[_-]/g, ' ');
+            
+            document.getElementById('indovina-chi-name').innerText = nomePulito;
+            document.getElementById('reveal-box').classList.add('hidden');
+            document.getElementById('btn-reveal').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+        }
+
+        function reveal() {
+            document.getElementById('reveal-box').classList.remove('hidden');
+            document.getElementById('btn-reveal').classList.add('hidden');
+            if(idx < currentList.length - 1) document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function next() {
+            if (idx < currentList.length - 1) {
+                idx++;
+                showfilm();
+            } else {
+                endRound(); 
+            }
+        }
+
+        function renderMaster() {
+            const container = document.getElementById('master-console');
+            container.innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center gap-1 px-4 border-r border-slate-100 last:border-0">
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">${t.name}</span>
+                    <div class="flex items-center gap-4">
+                        <button onclick="changeScore(${t.id}, -1)" class="master-btn-minus"><i class="fas fa-minus"></i></button>
+                        <span id="rs-${t.id}" class="master-score-text">${roundScores[t.id]}</span>
+                        <button onclick="changeScore(${t.id}, 1)" class="master-btn-plus"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeScore(tid, val) {
+            roundScores[tid] += val;
+            document.getElementById(`rs-${tid}`).innerText = roundScores[tid];
+        }
+
+        function endRound() {
+            let max = -Infinity;
+            let winners = [];
+            for(let tid in roundScores) {
+                if(roundScores[tid] > max) { max = roundScores[tid]; winners = [tid]; }
+                else if(roundScores[tid] === max) { winners.push(tid); }
+            }
+
+            if(winners.length === 1 && max > 0) {
+                const winTeam = teams.find(t => t.id == winners[0]);
+                winTeam.score += 1; // Assegna il punto vittoria globale
+                localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+                document.getElementById('res-name').innerText = winTeam.name;
+                document.getElementById('res-icon').innerText = "🏆";
+            } else {
+                document.getElementById('res-name').innerText = "Pareggio!";
+                document.getElementById('res-icon').innerText = "🤝";
+            }
+            document.getElementById('result-popup').classList.remove('hidden');
+        }
+
+        function updateGlobalUI() {
+            document.getElementById('global-scores').innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center px-4 border-r border-green-50 last:border-0">
+                    <span class="text-[9px] font-black text-slate-400 uppercase">${t.name}</span>
+                    <span class="text-xl font-black text-green-700">${t.score}</span>
+                </div>
+            `).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>

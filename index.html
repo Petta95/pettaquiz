@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Setup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+        body { font-family: 'Outfit', sans-serif; background: radial-gradient(circle at top left, #f0fdf4, #dcfce7); }
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.4); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6">
+    
+    <div class="max-w-4xl w-full glass-card p-10 rounded-[3rem] shadow-2xl text-center">
+        <h1 class="text-6xl font-black text-green-600 mb-2 tracking-tighter uppercase">Petta<span class="text-slate-800">Quiz</span></h1>
+        <p class="text-slate-500 mb-10 font-medium italic">Configura le squadre e scendi in campo</p>
+
+        <div class="grid md:grid-cols-3 gap-6 mb-10" id="team-inputs">
+            </div>
+
+        <div class="flex flex-wrap justify-center gap-4">
+            <button onclick="saveAndGo(false)" class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-10 rounded-2xl shadow-lg transition-all transform hover:scale-105 active:scale-95 text-lg">
+                <i class="fas fa-play mr-2"></i> GIOCA
+            </button>
+            <button onclick="resetAndGo()" class="bg-red-100 hover:bg-red-200 text-red-600 font-bold py-4 px-10 rounded-2xl transition-all text-lg">
+                <i class="fas fa-trash-alt mr-2"></i> RESET
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let existingTeams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+
+        function renderInputs() {
+            const container = document.getElementById('team-inputs');
+            for(let i=1; i<=3; i++) {
+                const team = existingTeams.find(t => t.id === i) || { name: '', members: '' };
+                container.innerHTML += `
+                    <div class="bg-white/50 p-6 rounded-3xl border-2 border-green-100 focus-within:border-green-400 transition-colors shadow-inner">
+                        <div class="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center font-bold mb-4 shadow-md mx-auto">${i}</div>
+                        <input type="text" id="t${i}-name" value="${team.name}" placeholder="Nome Squadra" class="w-full p-3 rounded-xl bg-white border-0 shadow-sm outline-none mb-3 font-bold text-center">
+                        <input type="text" id="t${i}-members" value="${team.members || ''}" placeholder="Giocatori" class="w-full p-3 rounded-xl bg-white/50 border-0 outline-none text-sm text-center">
+                    </div>
+                `;
+            }
+        }
+
+        function saveAndGo(resetPoints) {
+            let teams = [];
+            for(let i=1; i<=3; i++) {
+                const name = document.getElementById(`t${i}-name`).value;
+                const members = document.getElementById(`t${i}-members`).value;
+                if(name) {
+                    const oldTeam = existingTeams.find(t => t.id === i);
+                    teams.push({ 
+                        id: i, 
+                        name: name, 
+                        members: members,
+                        score: resetPoints ? 0 : (oldTeam ? oldTeam.score : 0) 
+                    });
+                }
+            }
+            if(teams.length < 1) return alert("Inserisci almeno una squadra!");
+            localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+            window.location.href = 'menu.html';
+        }
+
+        function resetAndGo() {
+            if(confirm("Vuoi davvero azzerare tutti i punteggi?")) saveAndGo(true);
+        }
+
+        renderInputs();
+    </script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Celebrità</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+    </style>
+    <link rel="stylesheet" href="assets/css/styleIndovina.css" />
+
+</head>
+<body class="flex flex-col items-center">
+
+    <nav class="w-full bg-white/80 backdrop-blur-md p-4 shadow-sm flex justify-between items-center z-40 border-b border-green-100 px-8">
+        <div id="global-scores" class="flex gap-6"></div>
+        <div class="flex gap-3">
+            <button onclick="window.location.href='menu.html'" class="text-xs font-bold border-2 border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 uppercase">Home</button>
+            <button onclick="window.location.href='index.html?edit=true'" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-black uppercase">Squadre</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-start justify-center w-full p-4">
+        
+        <div id="game-arena" class="w-full flex flex-col items-center animate-pop">
+            <div class="indovina-chi-box relative">
+                <div class="flex justify-between w-full mb-4 px-4 items-center">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-green-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Indovina il personaggio famoso</span>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm"></span>
+                    </div>
+                    <button onclick="endRound()" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-red-600 hover:text-white transition-all border border-red-100">
+                        Termina Round
+                    </button>
+                </div>
+
+                <div class="img-wrapper">
+                    <img id="indovina-chi-img" src="" alt="Celebrità">
+                </div>
+
+                <div id="reveal-box" class="hidden mt-4 animate-pop text-center">
+                    <p class="text-[10px] font-black uppercase text-green-600 tracking-widest mb-1">Il personaggio famoso è:</p>
+                    <h2 id="indovina-chi-name" class="text-3xl md:text-5xl font-black text-slate-800 uppercase tracking-tighter"></h2>
+                </div>
+
+                <div class="flex justify-center gap-6 mt-6 mb-2">
+                    <button id="btn-reveal" onclick="reveal()" class="bg-green-600 hover:bg-green-700 text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Chi è?</button>
+                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="master-console">
+        </div>
+
+    <div id="result-popup" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-12 rounded-[4rem] text-center max-w-md w-full shadow-2xl animate-pop">
+            <div id="res-icon" class="text-8xl mb-6"></div>
+            <h2 id="res-title" class="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Vincitore del Round</h2>
+            <h3 id="res-name" class="text-4xl font-black text-slate-800 mb-8 tracking-tighter"></h3>
+            <button onclick="window.location.href='menu.html'" class="w-full bg-green-600 text-white font-black py-5 rounded-3xl text-xl hover:bg-green-700">TORNA AL MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Metti qui i nomi estratti con il comando CMD
+        const listaFile = [
+            "Aaron Paul.jpg",
+    "Adam Driver.jpg",
+    "Adam Levine.jpg",
+    "Adam Sandler.jpg",
+    "Adele.jpg",
+    "Aldo Giovanni e Giacomo.jpg",
+    "Alessandro Cattelan.jpg",
+    "Alessandro Florenzi.jpg",
+    "Amy Adams.jpg",
+    "Andrea Bocelli.jpg",
+    "Andrea Pirlo.jpg",
+    "Andrew Garfield.jpg",
+    "Angelina Jolie.jpg",
+    "Anne Hathaway.jpg",
+    "Ariana Grande.jpg",
+    "Arnold Schwarznegger.jpg",
+    "Ashton Kutcher.jpg",
+    "Barbra Streisand.jpg",
+    "Ben Affleck.jpg",
+    "Ben Stiller.jpg",
+    "Beppe Grillo.jpg",
+    "Beyonce.jpg",
+    "Blake Lively.jpg",
+    "Brad Pitt.jpg",
+    "Bradley Cooper.jpg",
+    "Britney Spears.jpg",
+    "Bruce Willis.jpg",
+    "Bruno Mars.jpg",
+    "Bryan Cranston.jpg",
+    "Bud Spencer e Terence Hill.jpg",
+    "Calvin Harris.jpg",
+    "Cara Delevigne.jpg",
+    "Carmen Electra.jpg",
+    "Charlize Theron.jpg",
+    "Chloe Grace Moretz.jpg",
+    "Chris Evans.jpg",
+    "Chris Pratt.jpg",
+    "Christian Bale.jpg",
+    "Christian De Sica.jpg",
+    "Chuck Norris.jpg",
+    "Cobie Smulders.jpg",
+    "Dan Bilzerian.jpeg",
+    "David Beckham.jpg",
+    "David Guetta.jpg",
+    "David Schwimmer.jpg",
+    "Demi Lovato.jpg",
+    "Drake.jpg",
+    "Drew Barrimore.jpg",
+    "Dustin Hoffman.jpg",
+    "Dwayne Johnson.jpg",
+    "Eddie Guerrero.jpg",
+    "Eddie Murphy.jpg",
+    "Elisabetta Canalis.jpg",
+    "Elle Degeneres.jpg",
+    "Emilia Clarke.jpg",
+    "Emily Blunt.jpg",
+    "Emily Ratajkowski.jpg",
+    "Emma Stone.jpg",
+    "Emma Watson.jpg",
+    "Enrique Iglesias.jpg",
+    "Eva Mendes.jpg",
+    "Evangeline Lilly.jpg",
+    "Fabio De Luigi.jpeg",
+    "Fabri Fibra.jpeg",
+    "Federico Lucia.jpg",
+    "Fergie.jpg",
+    "Francesco Totti.jpg",
+    "George Clooney.jpg",
+    "Gigi dagostino.jpg",
+    "Gigi Hadid.jpg",
+    "Gordon Ramsey.jpg",
+    "Gwyneth Paltrow.jpg",
+    "Halle Berry.jpg",
+    "Harrison Ford.jpg",
+    "Hilary Duff.jpg",
+    "Hugh Jackman.jpg",
+    "Ilary Blasi.jpg",
+    "Jack Black.jpg",
+    "Jackie Chan.jpg",
+    "Jaden Smith.jpg",
+    "Jake Gyllenhaal.jpg",
+    "James Franco.jpg",
+    "Jamie Foxx.jpg",
+    "Jared Leto.jpg",
+    "Jason Segel.jpg",
+    "Jenna Ortega.jpg",
+    "Jennifer Aniston.jpg",
+    "Jennifer Garner.jpg",
+    "Jennifer Lawrence.jpg",
+    "Jennifer Lopez.jpg",
+    "Jessica Alba.jpg",
+    "Jessica Biel.jpg",
+    "Jessie J.jpg",
+    "Jim Belushi.jpg",
+    "Jim Carrey.jpg",
+    "Jim Parsons.jpg",
+    "Joe Jonas.jpg",
+    "John Travolta.jpg",
+    "Johnny Depp.jpg",
+    "Josh Radnor.jpeg",
+    "Julia Roberts.jpg",
+    "Justin Timberlake.jpg",
+    "Kaley Cuoco.jpg",
+    "Kanye West.jpg",
+    "Kate Winslet.jpg",
+    "Katie Holmes.jpg",
+    "Katy Perry.jpg",
+    "Kendall Jenner.jpg",
+    "Kevin Hart.jpg",
+    "Kim Kardashan.jpg",
+    "Kit Harington.jpg",
+    "Kristen Stewart.jpg",
+    "Lady Gaga.jpg",
+    "Lenny Kravitz.jpg",
+    "Leo di Caprio.jpg",
+    "Liam Hemswort.jpg",
+    "Liam Neeson.jpg",
+    "Lindsay Lohan.jpg",
+    "Luciana Littizzetto.jpg",
+    "Madonna.jpg",
+    "Maisie Williams.jpg",
+    "Marco Mengoni.jpg",
+    "Margot Robbie.jpg",
+    "Mark Walhberg.jpg",
+    "Mark Zurkemberg.jpg",
+    "Marylin Monroe.jpg",
+    "Matt Damon.jpg",
+    "Matthew Mcconaughey.jpg",
+    "Michael Jordan.jpg",
+    "Michael Schumacher.jpg",
+    "Michelle Hunziker.jpg",
+    "Michelle Obama.jpg",
+    "Mila Kunis.jpg",
+    "Miley Cyrus.jpg",
+    "Milly Bobby Brown.jpg",
+    "MJ.jpg",
+    "Monica Bellucci.jpg",
+    "Morgan Freeman.jpg",
+    "Natalie Portman.jpg",
+    "Neil Patrick Harris.jpg",
+    "Nelson Mandela.jpg",
+    "Nicky Minaj.jpg",
+    "Nicolas Cage.jpg",
+    "Nicole Kidman.jpg",
+    "Olivia Wilde.jpg",
+    "Orlando Bloom.jpg",
+    "Paolo Bonolis.jpg",
+    "Paris Hilton.jpg",
+    "Paris Jackson.jpg",
+    "Pedro Pascal.jpg",
+    "Penelope Cruz.jpg",
+    "Peter Dinklage.jpg",
+    "Prince.jpg",
+    "Raul Bova.jpg",
+    "Rihanna.jpg",
+    "Rita Ora.jpg",
+    "Robert De Niro.jpg",
+    "Robert Downey Jr.jpg",
+    "Robert Pattinson.jpg",
+    "Roberto Benigni.jpg",
+    "Robin Williams.jpg",
+    "Roger Federer.jpg",
+    "Rowan Atkinson.jpeg",
+    "Russell Crowe.jpg",
+    "Ryan Gosling.jpg",
+    "Sabrina Ferilli.jpg",
+    "Salma Hayek.jpg",
+    "Samuel Jackson.jpg",
+    "Saoirse Ronan.jpg",
+    "Sarah Jessica Parker.jpg",
+    "Scarlett Johansson.jpg",
+    "Serena Williams.jpg",
+    "Shailene Woodley.jpg",
+    "Silvio Berlusconi.jpg",
+    "Snoop Dogg.jpg",
+    "Sofia Vergara.jpg",
+    "Sophie Turner.jpg",
+    "Stephen Hawking.jpg",
+    "Steve Carell.jpg",
+    "Steve Jobs.jpg",
+    "Steve O.jpg",
+    "Sydney Sweeney.jpg",
+    "Sylvester Stallone.jpg",
+    "Taylor Lautner.jpg",
+    "Taylor Swift.jpg",
+    "Timothee Chalamet.jpg",
+    "Tobey Maguire.jpg",
+    "Tom Cruise.jpg",
+    "Tom Hanks.jpeg",
+    "Tom Hardy.jpg",
+    "Tupac.jpg",
+    "Ursula Corbero.jpg",
+    "Vanessa Hudgens.jpg",
+    "Will Smith.jpg",
+    "Woody Allen.jpg",
+    "Zack Efron.jpg",
+    "Zayn Malik.jpg",
+    "Zoe Saldana.jpg"
+        ];
+
+        const basePath = "assets/images/celebrita/";
+        let teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+        let currentList = [...listaFile].sort(() => 0.5 - Math.random());
+        let idx = 0;
+        let roundScores = {}; // Punti solo per questo round
+
+        function init() {
+            teams.forEach(t => roundScores[t.id] = 0);
+            renderMaster();
+            updateGlobalUI();
+            showCeleb();
+        }
+
+        function showCeleb() {
+            const file = currentList[idx];
+            document.getElementById('indovina-chi-img').src = basePath + file;
+            document.getElementById('q-counter').innerText = `${idx + 1} / ${currentList.length}`;
+            
+            let nomePulito = file.substring(0, file.lastIndexOf('.')).replace(/[_-]/g, ' ');
+            
+            document.getElementById('indovina-chi-name').innerText = nomePulito;
+            document.getElementById('reveal-box').classList.add('hidden');
+            document.getElementById('btn-reveal').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+        }
+
+        function reveal() {
+            document.getElementById('reveal-box').classList.remove('hidden');
+            document.getElementById('btn-reveal').classList.add('hidden');
+            if(idx < currentList.length - 1) document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function next() {
+            if (idx < currentList.length - 1) {
+                idx++;
+                showCeleb();
+            } else {
+                endRound(); 
+            }
+        }
+
+        function renderMaster() {
+            const container = document.getElementById('master-console');
+            container.innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center gap-1 px-4 border-r border-slate-100 last:border-0">
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">${t.name}</span>
+                    <div class="flex items-center gap-4">
+                        <button onclick="changeScore(${t.id}, -1)" class="master-btn-minus"><i class="fas fa-minus"></i></button>
+                        <span id="rs-${t.id}" class="master-score-text">${roundScores[t.id]}</span>
+                        <button onclick="changeScore(${t.id}, 1)" class="master-btn-plus"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeScore(tid, val) {
+            roundScores[tid] += val;
+            document.getElementById(`rs-${tid}`).innerText = roundScores[tid];
+        }
+
+        function endRound() {
+            let max = -Infinity;
+            let winners = [];
+            for(let tid in roundScores) {
+                if(roundScores[tid] > max) { max = roundScores[tid]; winners = [tid]; }
+                else if(roundScores[tid] === max) { winners.push(tid); }
+            }
+
+            if(winners.length === 1 && max > 0) {
+                const winTeam = teams.find(t => t.id == winners[0]);
+                winTeam.score += 1; // Assegna il punto vittoria globale
+                localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+                document.getElementById('res-name').innerText = winTeam.name;
+                document.getElementById('res-icon').innerText = "🏆";
+            } else {
+                document.getElementById('res-name').innerText = "Pareggio!";
+                document.getElementById('res-icon').innerText = "🤝";
+            }
+            document.getElementById('result-popup').classList.remove('hidden');
+        }
+
+        function updateGlobalUI() {
+            document.getElementById('global-scores').innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center px-4 border-r border-green-50 last:border-0">
+                    <span class="text-[9px] font-black text-slate-400 uppercase">${t.name}</span>
+                    <span class="text-xl font-black text-green-700">${t.score}</span>
+                </div>
+            `).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Città</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+    </style>
+    <link rel="stylesheet" href="assets/css/styleIndovina.css" />
+
+
+</head>
+<body class="flex flex-col items-center">
+
+    <nav class="w-full bg-white/80 backdrop-blur-md p-4 shadow-sm flex justify-between items-center z-40 border-b border-green-100 px-8">
+        <div id="global-scores" class="flex gap-6"></div>
+        <div class="flex gap-3">
+            <button onclick="window.location.href='menu.html'" class="text-xs font-bold border-2 border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 uppercase">Home</button>
+            <button onclick="window.location.href='index.html?edit=true'" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-black uppercase">Squadre</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-start justify-center w-full p-4">
+        
+        <div id="game-arena" class="w-full flex flex-col items-center animate-pop">
+            <div class="indovina-chi-box relative">
+                <div class="flex justify-between w-full mb-4 px-4 items-center">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-green-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Indovina la Città</span>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm"></span>
+                    </div>
+                    <button onclick="endRound()" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-red-600 hover:text-white transition-all border border-red-100">
+                        Termina Round
+                    </button>
+                </div>
+
+                <div class="img-wrapper">
+                    <img id="indovina-chi-img" src="" alt="Città">
+                </div>
+
+                <div id="reveal-box" class="hidden mt-4 animate-pop text-center">
+                    <p class="text-[10px] font-black uppercase text-green-600 tracking-widest mb-1">La città è:</p>
+                    <h2 id="indovina-chi-name" class="text-3xl md:text-5xl font-black text-slate-800 uppercase tracking-tighter"></h2>
+                </div>
+
+                <div class="flex justify-center gap-6 mt-6 mb-2">
+                    <button id="btn-reveal" onclick="reveal()" class="bg-green-600 hover:bg-green-700 text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
+                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-4 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="master-console">
+        </div>
+
+    <div id="result-popup" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-12 rounded-[4rem] text-center max-w-md w-full shadow-2xl animate-pop">
+            <div id="res-icon" class="text-8xl mb-6"></div>
+            <h2 id="res-title" class="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Vincitore del Round</h2>
+            <h3 id="res-name" class="text-4xl font-black text-slate-800 mb-8 tracking-tighter"></h3>
+            <button onclick="window.location.href='menu.html'" class="w-full bg-green-600 text-white font-black py-5 rounded-3xl text-xl hover:bg-green-700">TORNA AL MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Metti qui i nomi estratti con il comando CMD
+        const listaFile = [
+            "Abu Dhabi.jpg",
+"Aix En Provence.jpg",
+"Amburgo.jpg",
+"Amsterdam.jpg",
+"Atene.jpg",
+"Atlanta.jpg",
+"Bangkok.jpg",
+"Barcellona.jpg",
+"Berlino.jpg",
+"Bled.jpg",
+"Bogota.jpg",
+"Bologna.jpg",
+"Bolzano.jpg",
+"Bruxelles.jpg",
+"Budapest.jpg",
+"Buenos Aires.jpg",
+"Calcutta.jpg",
+"Casablanca.jpg",
+"Chisinau.jpg",
+"Città Del Capo.jpg",
+"Città Del Messico.jpg",
+"Copenaghen.jpg",
+"Cracovia.jpg",
+"Denver.jpg",
+"Detroit.jpg",
+"Dubai.jpg",
+"Dublino.jpg",
+"Dubrovnik.jpg",
+"Edimburgo.jpg",
+"Firenze.jpg",
+"Francoforte.jpg",
+"Genova.jpg",
+"Gerusalemme.jpg",
+"Havana.jpg",
+"Hong Kong.jpg",
+"Il Cairo.jpg",
+"Istanbul.jpg",
+"Johannesburg.jpg",
+"Kuala Lumpur.jpg",
+"Kyoto.jpg",
+"La Mecca.jpg",
+"La Paz.jpg",
+"Las Vegas.jpg",
+"Lido Nazioni.jpg",
+"Lione.jpg",
+"Lisbona.jpg",
+"Londra.jpg",
+"Los Angeles.jpg",
+"Macao.jpg",
+"Madrid.jpg",
+"Manchester.jpg",
+"Marrakech.jpg",
+"Marsiglia.jpg",
+"Melbourne.jpg",
+"Miami.jpg",
+"Milano.jpg",
+"Modena.jpg",
+"Monaco Di Baviera.jpg",
+"Mosca.jpg",
+"Mumbai.jpg",
+"Nairobi.jpg",
+"Napoli.jpg",
+"New Orleans.jpg",
+"New York.jpg",
+"Nizza.jpg",
+"Osaka.jpg",
+"Oslo.jpg",
+"Panama City.jpg",
+"Parigi.jpg",
+"Pechino.jpg",
+"Porto.jpg",
+"Portofino.jpg",
+"Praga.jpg",
+"Principato Di Monaco.jpg",
+"Reykjavik.jpg",
+"Riga.jpg",
+"Rio De Janeiro.jpg",
+"Roma.jpg",
+"San Pietroburgo.jpg",
+"Seattle.jpg",
+"Seoul.jpg",
+"Sestola.jpg",
+"Shangai.jpg",
+"Shenzen.jpg",
+"Siena.jpg",
+"Singapore.jpg",
+"Siviglia.jpg",
+"Sofia.jpg",
+"Stoccolma.jpg",
+"Tallinn.jpg",
+"Tel Aviv.jpg",
+"Tokyo.jpg",
+"Torino.jpg",
+"Toronto.jpg",
+"Valletta.jpg",
+"Valona.jpg",
+"Varsavia.jpg",
+"Verona.jpg",
+"Vienna.jpg",
+"Zurigo.jpg",
+
+        ];
+
+        const basePath = "assets/images/citta/";
+        let teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+        let currentList = [...listaFile].sort(() => 0.5 - Math.random());
+        let idx = 0;
+        let roundScores = {}; // Punti solo per questo round
+
+        function init() {
+            teams.forEach(t => roundScores[t.id] = 0);
+            renderMaster();
+            updateGlobalUI();
+            showcity();
+        }
+
+        function showcity() {
+            const file = currentList[idx];
+            document.getElementById('indovina-chi-img').src = basePath + file;
+            document.getElementById('q-counter').innerText = `${idx + 1} / ${currentList.length}`;
+            
+            let nomePulito = file.substring(0, file.lastIndexOf('.')).replace(/[_-]/g, ' ');
+            
+            document.getElementById('indovina-chi-name').innerText = nomePulito;
+            document.getElementById('reveal-box').classList.add('hidden');
+            document.getElementById('btn-reveal').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+        }
+
+        function reveal() {
+            document.getElementById('reveal-box').classList.remove('hidden');
+            document.getElementById('btn-reveal').classList.add('hidden');
+            if(idx < currentList.length - 1) document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function next() {
+            if (idx < currentList.length - 1) {
+                idx++;
+                showcity();
+            } else {
+                endRound(); 
+            }
+        }
+
+        function renderMaster() {
+            const container = document.getElementById('master-console');
+            container.innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center gap-1 px-4 border-r border-slate-100 last:border-0">
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">${t.name}</span>
+                    <div class="flex items-center gap-4">
+                        <button onclick="changeScore(${t.id}, -1)" class="master-btn-minus"><i class="fas fa-minus"></i></button>
+                        <span id="rs-${t.id}" class="master-score-text">${roundScores[t.id]}</span>
+                        <button onclick="changeScore(${t.id}, 1)" class="master-btn-plus"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeScore(tid, val) {
+            roundScores[tid] += val;
+            document.getElementById(`rs-${tid}`).innerText = roundScores[tid];
+        }
+
+        function endRound() {
+            let max = -Infinity;
+            let winners = [];
+            for(let tid in roundScores) {
+                if(roundScores[tid] > max) { max = roundScores[tid]; winners = [tid]; }
+                else if(roundScores[tid] === max) { winners.push(tid); }
+            }
+
+            if(winners.length === 1 && max > 0) {
+                const winTeam = teams.find(t => t.id == winners[0]);
+                winTeam.score += 1; // Assegna il punto vittoria globale
+                localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+                document.getElementById('res-name').innerText = winTeam.name;
+                document.getElementById('res-icon').innerText = "🏆";
+            } else {
+                document.getElementById('res-name').innerText = "Pareggio!";
+                document.getElementById('res-icon').innerText = "🤝";
+            }
+            document.getElementById('result-popup').classList.remove('hidden');
+        }
+
+        function updateGlobalUI() {
+            document.getElementById('global-scores').innerHTML = teams.map(t => `
+                <div class="flex flex-col items-center px-4 border-r border-green-50 last:border-0">
+                    <span class="text-[9px] font-black text-slate-400 uppercase">${t.name}</span>
+                    <span class="text-xl font-black text-green-700">${t.score}</span>
+                </div>
+            `).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>

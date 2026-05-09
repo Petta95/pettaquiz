@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Mappa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: radial-gradient(circle at top left, #f0fdf4, #dcfce7); 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .indovina-chi-box {
+            background: white;
+            padding: 1.25rem 1.5rem;
+            border-radius: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            border: 4px solid white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 68vh; 
+            width: 100%;
+            max-width: 980px;
+            margin-top: 16px;
+        }
+
+        #map-container {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background: linear-gradient(135deg, #bfdbfe, #dbeafe);
+        }
+
+        #map-container svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .country {
+            fill: #4ade80;
+            stroke: #fff;
+            stroke-width: 0.5px;
+            transition: fill 0.4s;
+        }
+        .country:hover { fill: #86efac; }
+        .country.highlighted {
+            fill: #16a34a;
+            stroke: #14532d;
+            stroke-width: 1.5px;
+        }
+
+        .graticule {
+            fill: none;
+            stroke: #93c5fd;
+            stroke-width: 0.3px;
+            opacity: 0.5;
+        }
+        .sphere { fill: #bfdbfe; }
+
+        #reveal-box {
+            animation: popIn 0.35s cubic-bezier(.175,.885,.32,1.275) forwards;
+        }
+        @keyframes popIn { 
+            0% { transform: scale(0.8) translateY(8px); opacity: 0; } 
+            100% { transform: scale(1) translateY(0); opacity: 1; } 
+        }
+        .animate-pop { animation: popIn 0.3s ease-out forwards; }
+
+        /* Master console */
+        #master-console {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ffffff;
+            padding: 14px 24px;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+            display: flex;
+            gap: 28px;
+            border: 2px solid #f1f5f9;
+            z-index: 100;
+            white-space: nowrap;
+        }
+        .master-btn-plus { 
+            width: 44px; height: 44px;
+            background-color: #22c55e;
+            color: white;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+            transition: all 0.15s; border: none;
+            box-shadow: 0 4px 0 #16a34a; cursor: pointer;
+        }
+        .master-btn-plus:active { transform: translateY(2px); box-shadow: 0 2px 0 #16a34a; }
+        .master-btn-minus { 
+            width: 44px; height: 44px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+            transition: all 0.15s; border: none;
+            box-shadow: 0 4px 0 #dc2626; cursor: pointer;
+        }
+        .master-btn-minus:active { transform: translateY(2px); box-shadow: 0 2px 0 #dc2626; }
+        .master-score-text {
+            font-size: 26px; font-weight: 900;
+            color: #1e293b; min-width: 42px; text-align: center;
+        }
+
+        /* Loading */
+        #map-loading {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #bfdbfe, #dbeafe);
+            border-radius: 1.5rem;
+            z-index: 5;
+            gap: 12px;
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #93c5fd;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="flex flex-col items-center">
+
+    <!-- NAV -->
+    <nav class="w-full bg-white/80 backdrop-blur-md p-4 shadow-sm flex justify-between items-center z-40 border-b border-green-100 px-8 flex-shrink-0">
+        <div id="global-scores" class="flex gap-6"></div>
+        <div class="flex gap-3">
+            <button onclick="window.location.href='menu.html'" class="text-xs font-bold border-2 border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 uppercase">Home</button>
+            <button onclick="window.location.href='index.html'" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-black uppercase">Squadre</button>
+        </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="flex-grow flex items-start justify-center w-full p-4" style="min-height:0;">
+        <div class="w-full flex flex-col items-center animate-pop" style="height:100%;">
+            <div class="indovina-chi-box">
+
+                <!-- Header interno -->
+                <div class="flex justify-between w-full mb-3 px-2 items-center flex-shrink-0">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">🌍 Indovina lo Stato</span>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm"></span>
+                    </div>
+                    <button onclick="endRound()" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-red-600 hover:text-white transition-all border border-red-100">
+                        Termina Round
+                    </button>
+                </div>
+
+                <!-- Mappa D3 -->
+                <div id="map-container" style="flex:1; width:100%; min-height:0;">
+                    <div id="map-loading">
+                        <div class="spinner"></div>
+                        <span style="font-family:'Outfit',sans-serif; font-weight:700; color:#2563eb; font-size:14px;">Carico la mappa...</span>
+                    </div>
+                </div>
+
+                <!-- Reveal nome -->
+                <div id="reveal-box" class="hidden mt-3 text-center flex-shrink-0 pb-1">
+                    <p class="text-[10px] font-black uppercase text-blue-600 tracking-widest mb-1">Lo stato è:</p>
+                    <h2 id="state-name" class="text-3xl md:text-4xl font-black text-slate-800 uppercase tracking-tighter"></h2>
+                </div>
+
+                <!-- Bottoni azione -->
+                <div class="flex justify-center gap-6 mt-3 mb-1 flex-shrink-0">
+                    <button id="btn-reveal" onclick="reveal()" class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
+                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossimo</button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Console Master -->
+    <div id="master-console"></div>
+
+    <!-- Popup risultato -->
+    <div id="result-popup" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-12 rounded-[4rem] text-center max-w-md w-full shadow-2xl animate-pop">
+            <div id="res-icon" class="text-8xl mb-6"></div>
+            <h2 class="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Vincitore del Round</h2>
+            <h3 id="res-name" class="text-4xl font-black text-slate-800 mb-8 tracking-tighter"></h3>
+            <button onclick="window.location.href='menu.html'" class="w-full bg-blue-600 text-white font-black py-5 rounded-3xl text-xl hover:bg-blue-700 transition-colors">TORNA AL MENU</button>
+        </div>
+    </div>
+
+<script>
+// ════════════════════════════════════════════════
+// DATASET: paesi con coordinate [lon, lat] centroid
+// ════════════════════════════════════════════════
+const STATES = [
+    { name: "Italia",              lon: 12.5,   lat: 42.5  },
+    { name: "Francia",             lon: 2.3,    lat: 46.2  },
+    { name: "Spagna",              lon: -3.7,   lat: 40.4  },
+    { name: "Germania",            lon: 10.4,   lat: 51.2  },
+    { name: "Polonia",             lon: 19.1,   lat: 52.2  },
+    { name: "Ucraina",             lon: 31.2,   lat: 49.0  },
+    { name: "Russia",              lon: 60.0,   lat: 60.0  },
+    { name: "Turchia",             lon: 35.2,   lat: 39.0  },
+    { name: "Svezia",              lon: 18.6,   lat: 62.0  },
+    { name: "Norvegia",            lon: 8.5,    lat: 65.0  },
+    { name: "Finlandia",           lon: 26.0,   lat: 64.5  },
+    { name: "Romania",             lon: 24.9,   lat: 45.9  },
+    { name: "Grecia",              lon: 21.8,   lat: 39.1  },
+    { name: "Portogallo",          lon: -8.2,   lat: 39.4  },
+    { name: "Paesi Bassi",         lon: 5.3,    lat: 52.3  },
+    { name: "Belgio",              lon: 4.5,    lat: 50.5  },
+    { name: "Svizzera",            lon: 8.2,    lat: 46.8  },
+    { name: "Austria",             lon: 14.5,   lat: 47.5  },
+    { name: "Ungheria",            lon: 19.5,   lat: 47.2  },
+    { name: "Repubblica Ceca",     lon: 15.5,   lat: 49.8  },
+    { name: "Serbia",              lon: 21.0,   lat: 44.0  },
+    { name: "Bulgaria",            lon: 25.5,   lat: 42.7  },
+    { name: "Croazia",             lon: 15.5,   lat: 45.1  },
+    { name: "Bielorussia",         lon: 28.0,   lat: 53.7  },
+    { name: "Kazakistan",          lon: 67.0,   lat: 48.0  },
+    { name: "Iran",                lon: 53.7,   lat: 32.4  },
+    { name: "Iraq",                lon: 43.7,   lat: 33.2  },
+    { name: "Arabia Saudita",      lon: 45.1,   lat: 24.7  },
+    { name: "Egitto",              lon: 30.8,   lat: 26.8  },
+    { name: "Libia",               lon: 17.2,   lat: 27.0  },
+    { name: "Algeria",             lon: 3.0,    lat: 28.0  },
+    { name: "Marocco",             lon: -5.0,   lat: 32.0  },
+    { name: "Sudan",               lon: 30.0,   lat: 15.5  },
+    { name: "Etiopia",             lon: 40.5,   lat: 9.0   },
+    { name: "Kenya",               lon: 38.0,   lat: -1.0  },
+    { name: "Nigeria",             lon: 8.7,    lat: 9.0   },
+    { name: "Congo (RDC)",         lon: 23.6,   lat: -2.9  },
+    { name: "Tanzania",            lon: 34.9,   lat: -6.4  },
+    { name: "Mozambico",           lon: 35.0,   lat: -18.0 },
+    { name: "Sudafrica",           lon: 25.1,   lat: -29.0 },
+    { name: "Madagascar",          lon: 47.0,   lat: -20.0 },
+    { name: "Angola",              lon: 17.9,   lat: -11.2 },
+    { name: "Namibia",             lon: 18.5,   lat: -22.0 },
+    { name: "India",               lon: 78.9,   lat: 20.6  },
+    { name: "Pakistan",            lon: 69.3,   lat: 30.4  },
+    { name: "Afghanistan",         lon: 67.7,   lat: 33.9  },
+    { name: "Cina",                lon: 104.2,  lat: 35.9  },
+    { name: "Mongolia",            lon: 103.8,  lat: 46.9  },
+    { name: "Giappone",            lon: 138.3,  lat: 36.2  },
+    { name: "Corea del Sud",       lon: 127.8,  lat: 36.0  },
+    { name: "Vietnam",             lon: 108.3,  lat: 14.1  },
+    { name: "Thailandia",          lon: 101.0,  lat: 15.9  },
+    { name: "Indonesia",           lon: 117.0,  lat: -0.8  },
+    { name: "Australia",           lon: 134.5,  lat: -25.7 },
+    { name: "Nuova Zelanda",       lon: 172.5,  lat: -42.0 },
+    { name: "Canada",              lon: -96.8,  lat: 56.1  },
+    { name: "USA",                 lon: -99.9,  lat: 41.5  },
+    { name: "Messico",             lon: -102.6, lat: 23.6  },
+    { name: "Brasile",             lon: -53.0,  lat: -10.8 },
+    { name: "Argentina",           lon: -65.0,  lat: -34.0 },
+    { name: "Colombia",            lon: -74.3,  lat: 4.6   },
+    { name: "Venezuela",           lon: -66.6,  lat: 8.0   },
+    { name: "Perù",                lon: -75.0,  lat: -9.2  },
+    { name: "Cile",                lon: -71.5,  lat: -35.7 },
+    { name: "Bolivia",             lon: -64.7,  lat: -16.3 },
+    { name: "Ecuador",             lon: -78.1,  lat: -1.8  },
+    { name: "Paraguay",            lon: -58.4,  lat: -23.4 },
+    { name: "Uruguay",             lon: -55.8,  lat: -32.5 },
+    { name: "Cuba",                lon: -80.0,  lat: 22.0  },
+    { name: "Islanda",             lon: -18.5,  lat: 65.0  },
+    { name: "Irlanda",             lon: -8.2,   lat: 53.2  },
+    { name: "Gran Bretagna",       lon: -2.1,   lat: 54.0  },
+    { name: "Danimarca",           lon: 9.5,    lat: 56.3  },
+    { name: "Ghana",               lon: -1.0,   lat: 7.9   },
+    { name: "Senegal",             lon: -14.5,  lat: 14.5  },
+    { name: "Mali",                lon: -2.0,   lat: 17.6  },
+    { name: "Niger",               lon: 8.1,    lat: 17.6  },
+    { name: "Ciad",                lon: 18.7,   lat: 15.5  },
+    { name: "Somalia",             lon: 45.3,   lat: 6.0   },
+    { name: "Uzbekistan",          lon: 63.9,   lat: 41.4  },
+    { name: "Azerbaigian",         lon: 47.6,   lat: 40.4  },
+    { name: "Georgia",             lon: 43.4,   lat: 42.3  },
+    { name: "Siria",               lon: 38.5,   lat: 35.0  },
+    { name: "Giordania",           lon: 36.8,   lat: 31.0  },
+    { name: "Israele",             lon: 35.0,   lat: 31.5  },
+    { name: "Yemen",               lon: 47.6,   lat: 15.6  },
+    { name: "Oman",                lon: 57.6,   lat: 21.5  },
+    { name: "Myanmar",             lon: 96.7,   lat: 19.2  },
+    { name: "Cambogia",            lon: 104.9,  lat: 12.6  },
+    { name: "Malaysia",            lon: 109.7,  lat: 3.8   },
+    { name: "Filippine",           lon: 122.9,  lat: 12.9  },
+    { name: "Zambia",              lon: 27.8,   lat: -13.1 },
+    { name: "Zimbabwe",            lon: 29.9,   lat: -19.0 },
+    { name: "Guatemala",           lon: -90.2,  lat: 15.8  },
+    { name: "Panama",              lon: -80.0,  lat: 8.9   },
+    { name: "Costa d'Avorio",      lon: -5.6,   lat: 7.5   },
+    { name: "Tunisia",             lon: 9.6,    lat: 33.9  },
+    { name: "Svezia",              lon: 18.6,   lat: 62.0  },
+    { name: "Danimarca",           lon: 9.5,    lat: 56.3  },
+    { name: "Lituania",            lon: 23.9,   lat: 55.2  },
+    { name: "Lettonia",            lon: 24.6,   lat: 56.9  },
+    { name: "Estonia",             lon: 24.7,   lat: 58.6  },
+    { name: "Slovacchia",          lon: 19.7,   lat: 48.7  },
+    { name: "Slovenia",            lon: 14.8,   lat: 46.1  },
+];
+
+// ════════════════════════════════════════════════
+// STATO GIOCO
+// ════════════════════════════════════════════════
+let teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+let roundScores = {};
+let shuffled = [];
+let idx = 0;
+let projection, svgEl, dotGroup, mapGroup, zoomBehavior;
+let W, H, baseScale;
+
+function init() {
+    teams.forEach(t => roundScores[t.id] = 0);
+    shuffled = [...STATES].sort(() => 0.5 - Math.random());
+    idx = 0;
+    renderMaster();
+    updateGlobalUI();
+    buildMap();
+}
+
+// Livello di zoom in base alla dimensione del paese
+function getZoomLevel(lon, lat) {
+    // Paesi molto grandi → zoom basso
+    const BIG   = ["Russia","Canada","USA","Brasile","Australia","Cina","India","Algeria","Arabia Saudita","Kazakhstan","Sudan","Argentina","Kazakistan","Mongolia"];
+    const SMALL  = ["Lituania","Lettonia","Estonia","Slovenia","Slovacchia","Croazia","Serbia","Ungheria","Repubblica Ceca","Austria","Svizzera","Belgio","Paesi Bassi","Israele","Giordania","Azerbaigian","Georgia","Irlanda","Danimarca","Cuba","Panama","Guatemala","Costa d'Avorio","Senegal","Tunisia","Uzbekistan","Siria","Yemen","Oman"];
+    const MEDIUM = ["Francia","Spagna","Germania","Polonia","Ucraina","Turchia","Iran","Iraq","Egitto","Libia","Marocco","Nigeria","Kenya","Tanzania","Mozambico","Sudafrica","Angola","Namibia","Pakistan","Afghanistan","Giappone","Vietnam","Thailandia","Indonesia","Messico","Colombia","Venezuela","Perù","Cile","Bolivia","Ecuador","Uruguay","Paraguay","Ghana","Mali","Niger","Ciad","Somalia","Myanmar","Cambogia","Malaysia","Filippine","Zambia","Zimbabwe","Romania","Grecia","Portogallo","Svezia","Norvegia","Finlandia","Bulgaria","Bielorussia","Etiopia","Congo (RDC)","Madagascar"];
+
+    const state = shuffled[idx];
+    const name = state ? state.name : '';
+    if (BIG.includes(name))    return 2.2;
+    if (SMALL.includes(name))  return 7.0;
+    if (MEDIUM.includes(name)) return 3.8;
+    return 4.5; // default
+}
+
+// ════════════════════════════════════════════════
+// COSTRUISCE MAPPA D3
+// ════════════════════════════════════════════════
+function buildMap() {
+    const container = document.getElementById('map-container');
+    W = container.clientWidth  || 900;
+    H = container.clientHeight || 350;
+
+    baseScale = Math.min(W / 6.1, H / 3.1);
+
+    projection = d3.geoNaturalEarth1()
+        .scale(baseScale)
+        .translate([W / 2, H / 2]);
+
+    const path = d3.geoPath().projection(projection);
+
+    svgEl = d3.select('#map-container')
+        .append('svg')
+        .attr('width', W)
+        .attr('height', H)
+        .style('border-radius', '1.5rem');
+
+    // Oceano di sfondo
+    svgEl.append('rect')
+        .attr('width', W).attr('height', H)
+        .attr('fill', '#bfdbfe');
+
+    // Gruppo zoomabile che contiene tutto
+    mapGroup = svgEl.append('g').attr('id', 'map-group');
+
+    // Graticola
+    const graticule = d3.geoGraticule()();
+    mapGroup.append('path').datum(graticule)
+        .attr('class', 'graticule')
+        .attr('d', path);
+
+    // Carica topojson
+    d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+        .then(world => {
+            const countries = topojson.feature(world, world.objects.countries);
+            mapGroup.selectAll('.country')
+                .data(countries.features)
+                .enter().append('path')
+                .attr('class', 'country')
+                .attr('d', path);
+
+            // Gruppo per il punto rosso (dentro mapGroup così segue lo zoom)
+            dotGroup = mapGroup.append('g').attr('id', 'dot-group');
+
+            // Setup zoom D3 (solo per transizioni programmatiche, non interattivo)
+            zoomBehavior = d3.zoom()
+                .scaleExtent([1, 12])
+                .on('zoom', (event) => {
+                    mapGroup.attr('transform', event.transform);
+                });
+
+            svgEl.call(zoomBehavior);
+            // Disabilita zoom manuale dell'utente
+            svgEl.on('wheel.zoom', null)
+                 .on('dblclick.zoom', null)
+                 .on('touchstart.zoom', null)
+                 .on('mousedown.zoom', null);
+
+            document.getElementById('map-loading').style.display = 'none';
+            showQuestion();
+        })
+        .catch(err => {
+            console.error('Errore caricamento mappa:', err);
+            document.getElementById('map-loading').innerHTML = `
+                <span style="font-family:'Outfit',sans-serif;font-weight:700;color:#dc2626;font-size:14px;">
+                    ⚠️ Errore caricamento. Controlla la connessione.
+                </span>`;
+        });
+}
+
+// ════════════════════════════════════════════════
+// MOSTRA DOMANDA
+// ════════════════════════════════════════════════
+function showQuestion() {
+    const state = shuffled[idx];
+    document.getElementById('q-counter').innerText = `${idx + 1} / ${shuffled.length}`;
+    document.getElementById('state-name').innerText = state.name;
+    document.getElementById('reveal-box').classList.add('hidden');
+    document.getElementById('btn-reveal').classList.remove('hidden');
+    document.getElementById('btn-next').classList.add('hidden');
+    zoomToCountry(state.lon, state.lat);
+}
+
+function zoomToCountry(lon, lat) {
+    if (!dotGroup || !projection || !zoomBehavior) return;
+
+    const zoomLevel = getZoomLevel(lon, lat);
+    const [px, py] = projection([lon, lat]);
+
+    // Calcola la transform per centrare il paese e zoomare
+    const tx = W / 2 - zoomLevel * px;
+    const ty = H / 2 - zoomLevel * py;
+    const transform = d3.zoomIdentity.translate(tx, ty).scale(zoomLevel);
+
+    // Transizione fluida 800ms
+    svgEl.transition()
+        .duration(800)
+        .ease(d3.easeCubicInOut)
+        .call(zoomBehavior.transform, transform)
+        .on('end', () => placeDot(px, py, zoomLevel));
+}
+
+function placeDot(px, py, zoomLevel) {
+    if (!dotGroup) return;
+    dotGroup.selectAll('*').remove();
+
+    // Dimensioni del dot inversamente proporzionali allo zoom (rimane visibile ma non enorme)
+    const r = Math.max(3, 9 / zoomLevel);
+    const rPulse = r * 2.2;
+
+    // Pulse ring
+    dotGroup.append('circle')
+        .attr('cx', px).attr('cy', py)
+        .attr('r', r)
+        .attr('fill', 'none')
+        .attr('stroke', '#ef4444')
+        .attr('stroke-width', 1.5 / zoomLevel)
+        .attr('opacity', 0.8)
+        .call(el => animatePulse(el, r, rPulse, zoomLevel));
+
+    // Punto rosso solido
+    dotGroup.append('circle')
+        .attr('cx', px).attr('cy', py)
+        .attr('r', r)
+        .attr('fill', '#ef4444')
+        .attr('stroke', 'white')
+        .attr('stroke-width', 2 / zoomLevel);
+}
+
+function animatePulse(el, r, rPulse, zoomLevel) {
+    (function repeat() {
+        el.attr('r', r).attr('opacity', 0.8)
+          .transition().duration(1400).ease(d3.easeLinear)
+          .attr('r', rPulse).attr('opacity', 0)
+          .on('end', repeat);
+    })();
+}
+
+// ════════════════════════════════════════════════
+// REVEAL / NEXT
+// ════════════════════════════════════════════════
+function reveal() {
+    document.getElementById('reveal-box').classList.remove('hidden');
+    document.getElementById('btn-reveal').classList.add('hidden');
+    if (idx < shuffled.length - 1) document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function next() {
+    if (idx < shuffled.length - 1) {
+        idx++;
+        showQuestion();
+    } else {
+        endRound();
+    }
+}
+
+// ════════════════════════════════════════════════
+// MASTER CONSOLE
+// ════════════════════════════════════════════════
+function renderMaster() {
+    const container = document.getElementById('master-console');
+    if (!teams.length) { container.style.display = 'none'; return; }
+    container.innerHTML = teams.map(t => `
+        <div class="flex flex-col items-center gap-1 px-4 border-r border-slate-100 last:border-0">
+            <span style="font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase;letter-spacing:.1em;">${t.name}</span>
+            <div style="display:flex;align-items:center;gap:14px;">
+                <button onclick="changeScore(${t.id}, -1)" class="master-btn-minus"><i class="fas fa-minus"></i></button>
+                <span id="rs-${t.id}" class="master-score-text">${roundScores[t.id]}</span>
+                <button onclick="changeScore(${t.id}, 1)" class="master-btn-plus"><i class="fas fa-plus"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function changeScore(tid, val) {
+    roundScores[tid] = Math.max(0, (roundScores[tid] || 0) + val);
+    document.getElementById(`rs-${tid}`).innerText = roundScores[tid];
+}
+
+function updateGlobalUI() {
+    document.getElementById('global-scores').innerHTML = teams.map(t => `
+        <div style="display:flex;flex-direction:column;align-items:center;padding:0 1rem;border-right:1px solid #eff6ff;" class="last:border-0">
+            <span style="font-size:9px;font-weight:900;color:#94a3b8;text-transform:uppercase;">${t.name}</span>
+            <span style="font-size:1.25rem;font-weight:900;color:#1d4ed8;">${t.score}</span>
+        </div>
+    `).join('');
+}
+
+// ════════════════════════════════════════════════
+// FINE ROUND
+// ════════════════════════════════════════════════
+function endRound() {
+    let max = -Infinity, winners = [];
+    for (let tid in roundScores) {
+        if (roundScores[tid] > max) { max = roundScores[tid]; winners = [tid]; }
+        else if (roundScores[tid] === max) winners.push(tid);
+    }
+    if (winners.length === 1 && max > 0) {
+        const winTeam = teams.find(t => t.id == winners[0]);
+        if (winTeam) {
+            winTeam.score += 1;
+            localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+            document.getElementById('res-name').innerText = winTeam.name;
+        } else {
+            document.getElementById('res-name').innerText = "Vincitore!";
+        }
+        document.getElementById('res-icon').innerText = "🏆";
+    } else {
+        document.getElementById('res-name').innerText = "Pareggio!";
+        document.getElementById('res-icon').innerText = "🤝";
+    }
+    document.getElementById('result-popup').classList.remove('hidden');
+}
+
+// ════════════════════════════════════════════════
+// START
+// ════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

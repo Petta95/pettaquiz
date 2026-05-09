@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/dist/css/all.min.css">
+</head>
+<body class="bg-green-50 p-8">
+    <div class="max-w-5xl mx-auto">
+        <header class="flex justify-between items-center mb-12">
+            <h1 class="text-4xl font-black text-green-600">PETTAQUIZ</h1>
+            <div id="mini-score" class="flex gap-4 bg-white p-3 rounded-2xl shadow-sm"></div>
+        </header>
+
+        <h2 class="text-3xl font-bold mb-8 text-center">Scegli il prossimo gioco</h2>
+        
+        <div class="grid md:grid-cols-2 gap-8">
+            <div onclick="window.location.href='trivial.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-brain text-6xl text-green-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">TRIVIAL</h3>
+                <p class="text-gray-500">Chi è più intelligente tra voi?</p>
+            </div>
+
+            <div onclick="window.location.href='celebrita.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">CELEBRITÀ</h3>
+                <p class="text-gray-500">Riconoscete il personaggio famoso?</p>
+            </div>
+            
+            <div onclick="window.location.href='citta.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">CITTÀ</h3>
+                <p class="text-gray-500">Riconoscete la città?</p>
+            </div>
+
+            
+            <div onclick="window.location.href='film.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">FILM</h3>
+                <p class="text-gray-500">Riconoscete il titolo del film?</p>
+            </div>
+
+            
+            <div onclick="window.location.href='cibo.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">CIBO</h3>
+                <p class="text-gray-500">Riconoscete il cibo e il suo paese d'origine?</p>
+            </div>
+
+            
+            <div onclick="window.location.href='animali.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">ANIMALI</h3>
+                <p class="text-gray-500">Riconoscete l'animale raro?</p>
+            </div>
+
+            
+            <div onclick="window.location.href='mappa.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">MAPPA</h3>
+                <p class="text-gray-500">Quanto siete bravi in geografia?</p>
+            </div>
+
+            
+            <div onclick="window.location.href='musica.html'" class="bg-white p-10 rounded-3xl shadow-md border-4 border-transparent hover:border-green-400 cursor-pointer transition-all text-center group">
+                <i class="fas fa-star text-6xl text-yellow-500 mb-4 group-hover:scale-110 transition-transform"></i>
+                <h3 class="text-2xl font-black">MUSICA</h3>
+                <p class="text-gray-500">Quante canzoni conoscete?</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+        document.getElementById('mini-score').innerHTML = teams.map(t => `
+            <div class="px-3 border-r last:border-0 border-gray-100">
+                <span class="text-xs block text-gray-400 font-bold uppercase">${t.name}</span>
+                <span class="text-xl font-black">${t.score}</span>
+            </div>
+        `).join('');
+    </script>
+</body>
+</html>

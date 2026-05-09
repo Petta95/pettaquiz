@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Pettaquiz - Musica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top left, #f0fdf4, #dcfce7);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .indovina-chi-box {
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            border: 4px solid white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 68vh;
+            width: 100%;
+            max-width: 850px;
+            margin-top: 20px;
+        }
+
+        /* Disco vinile animato */
+        .vinyl {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%,
+                #1a1a1a 0%, #1a1a1a 18%,
+                #2d2d2d 18%, #2d2d2d 20%,
+                #111 20%, #111 38%,
+                #222 38%, #222 40%,
+                #111 40%, #111 58%,
+                #222 58%, #222 60%,
+                #111 60%, #111 78%,
+                #1a1a1a 78%, #1a1a1a 100%
+            );
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+            position: relative;
+            transition: transform 0.3s;
+            flex-shrink: 0;
+        }
+        .vinyl::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #e879f9, #a855f7);
+            box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(168,85,247,0.3);
+        }
+        .vinyl.spinning {
+            animation: spin 2s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Barre equalizzatore */
+        .eq-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            height: 48px;
+        }
+        .eq-bar {
+            width: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to top, #a855f7, #e879f9);
+            transform-origin: bottom;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .eq-bar.active {
+            opacity: 1;
+            animation: eqAnim var(--dur, 0.6s) ease-in-out infinite alternate;
+        }
+        @keyframes eqAnim {
+            from { transform: scaleY(0.15); }
+            to   { transform: scaleY(1); }
+        }
+
+        /* Bottone play */
+        .play-btn {
+            width: 90px; height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a855f7, #7c3aed);
+            border: none;
+            color: white;
+            font-size: 2.2rem;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(168,85,247,0.5);
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            flex-shrink: 0;
+        }
+        .play-btn:hover { transform: scale(1.08); box-shadow: 0 12px 32px rgba(168,85,247,0.6); }
+        .play-btn:active { transform: scale(0.97); }
+
+        /* Progress bar */
+        .progress-bar-wrap {
+            width: 100%;
+            max-width: 420px;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #a855f7, #e879f9);
+            border-radius: 99px;
+            transition: width 0.1s linear;
+        }
+
+        #reveal-box {
+            animation: popIn 0.35s cubic-bezier(.175,.885,.32,1.275) forwards;
+            text-align: center;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8) translateY(8px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.3s ease-out forwards; }
+
+        #master-console {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ffffff;
+            padding: 14px 24px;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+            display: flex;
+            gap: 28px;
+            border: 2px solid #f1f5f9;
+            z-index: 100;
+            white-space: nowrap;
+        }
+        .master-btn-plus {
+            width: 44px; height: 44px;
+            background-color: #22c55e;
+            color: white;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+            transition: all 0.15s; border: none;
+            box-shadow: 0 4px 0 #16a34a; cursor: pointer;
+        }
+        .master-btn-plus:active { transform: translateY(2px); box-shadow: 0 2px 0 #16a34a; }
+        .master-btn-minus {
+            width: 44px; height: 44px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+            transition: all 0.15s; border: none;
+            box-shadow: 0 4px 0 #dc2626; cursor: pointer;
+        }
+        .master-btn-minus:active { transform: translateY(2px); box-shadow: 0 2px 0 #dc2626; }
+        .master-score-text {
+            font-size: 26px; font-weight: 900;
+            color: #1e293b; min-width: 42px; text-align: center;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center">
+
+    <nav class="w-full bg-white/80 backdrop-blur-md p-4 shadow-sm flex justify-between items-center z-40 border-b border-green-100 px-8 flex-shrink-0">
+        <div id="global-scores" class="flex gap-6"></div>
+        <div class="flex gap-3">
+            <button onclick="window.location.href='menu.html'" class="text-xs font-bold border-2 border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 uppercase">Home</button>
+            <button onclick="window.location.href='index.html'" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-xl hover:bg-black uppercase">Squadre</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-start justify-center w-full p-4" style="min-height:0;">
+        <div class="w-full flex flex-col items-center animate-pop" style="height:100%;">
+            <div class="indovina-chi-box">
+
+                <div class="flex justify-between w-full px-2 items-center flex-shrink-0">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-purple-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">🎵 Indovina la Canzone</span>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm"></span>
+                    </div>
+                    <button onclick="endRound()" class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-red-600 hover:text-white transition-all border border-red-100">
+                        Termina Round
+                    </button>
+                </div>
+
+                <!-- Vinile + equalizzatore -->
+                <div style="display:flex; flex-direction:column; align-items:center; gap:1rem; padding-bottom:5px;">
+                    <div class="vinyl" id="vinyl"></div>
+                    <div class="eq-bars" id="eq-bars">
+                        <div class="eq-bar" style="--dur:0.55s; height:40px;"></div>
+                        <div class="eq-bar" style="--dur:0.40s; height:32px;"></div>
+                        <div class="eq-bar" style="--dur:0.65s; height:48px;"></div>
+                        <div class="eq-bar" style="--dur:0.35s; height:28px;"></div>
+                        <div class="eq-bar" style="--dur:0.70s; height:44px;"></div>
+                        <div class="eq-bar" style="--dur:0.45s; height:36px;"></div>
+                        <div class="eq-bar" style="--dur:0.60s; height:40px;"></div>
+                    </div>
+                </div>
+
+                <!-- Play + progress -->
+                <div style="display:flex; flex-direction:column; align-items:center; gap:0.75rem; width:100%;">
+                    <button class="play-btn" id="play-btn" onclick="togglePlay()">
+                        <i class="fas fa-play" id="play-icon"></i>
+                    </button>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                    <span id="time-display" style="font-size:0.8rem; font-weight:700; color:#94a3b8;">0:00</span>
+                </div>
+
+                <!-- Reveal -->
+                <div id="reveal-box" class="text-center" style="visibility:hidden; min-height:90px;">
+                    <p class="text-[10px] font-black uppercase text-purple-600 tracking-widest mb-1">La canzone è:</p>
+                    <h2 id="song-title" class="font-black text-slate-800 uppercase tracking-tighter" style="font-size:clamp(1.3rem,3vw,2.2rem); line-height:1.2;"></h2>
+                    <p id="song-artist" class="font-bold text-purple-500 mt-1" style="font-size:1rem;"></p>
+                </div>
+
+                <!-- Bottoni -->
+                <div class="flex justify-center gap-6 flex-shrink-0">
+                    <button id="btn-reveal" onclick="reveal()" class="bg-purple-600 hover:bg-purple-700 text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
+                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <div id="master-console"></div>
+
+    <div id="result-popup" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-12 rounded-[4rem] text-center max-w-md w-full shadow-2xl animate-pop">
+            <div id="res-icon" class="text-8xl mb-6"></div>
+            <h2 class="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Vincitore del Round</h2>
+            <h3 id="res-name" class="text-4xl font-black text-slate-800 mb-8 tracking-tighter"></h3>
+            <button onclick="window.location.href='menu.html'" class="w-full bg-purple-600 text-white font-black py-5 rounded-3xl text-xl hover:bg-purple-700 transition-colors">TORNA AL MENU</button>
+        </div>
+    </div>
+
+<script>
+// ════════════════════════════════════════════════
+// CONFIGURAZIONE
+// I file mp3 devono avere formato: "titolo - artista.mp3"
+// Mettili in assets/music/
+// ════════════════════════════════════════════════
+const MUSIC_FOLDER = 'assets/musica/';
+
+const FILE_LIST = [
+"4 Minutes - Madonna.mp3",
+"50 special - lunapop.mp3",
+"albachiara - vasco.mp3",
+"all i ever wanted - basshunter.mp3",
+"All Star - smash mouth.mp3",
+"angela - checco.mp3",
+"anima libera-dj provenzano.mp3",
+"another love - tom odell.mp3",
+"Apologize - Timbaland.mp3",
+"applausi per fibra - fabri fibra.mp3",
+"as it was - harry styles.mp3",
+"asereje - las ketchup.mp3",
+"baby - justin bieber.mp3",
+"bad guy - billie eilish.mp3",
+"bad romance - lady gaga.mp3",
+"Bangarang - skrillex.mp3",
+"barbie girl - aqua.mp3",
+"Beat it - michael jackson.mp3",
+"bellissima - annalisa.mp3",
+"Big City Life - Mattafix.mp3",
+"bleeding love - leona lewis.mp3",
+"blinding lights - the weekend.mp3",
+"Bring Me To Life - evanessence.mp3",
+"buio davanti - lazza.mp3",
+"call me maybe - carly rae jepsen.mp3",
+"Can't Hold Us - Macklemore and Ryan Lewis.mp3",
+"candyman - christina aguilera.mp3",
+"caruso - lucio dalla.mp3",
+"closer - ne yo.mp3",
+"Come mai - max pezzali.mp3",
+"come un tuono - rose villain.mp3",
+"counting stars - one republic.mp3",
+"dance monkey - tones and i.mp3",
+"Dani California - red hot chili peppers.mp3",
+"despacito - luis fonsi.mp3",
+"don't start now - dualipa.mp3",
+"don't stop me now - queen.mp3",
+"don't stop the music - rihanna.mp3",
+"dove e quando - benji e fede.mp3",
+"dragon ball gt - giorgio vanni.mp3",
+"dragostea din tein - haiducii.mp3",
+"drunk - ed sheeran.mp3",
+"El Mismo Sol - Alvaro Soler.mp3",
+"Elastic Heart - sia.mp3",
+"Empire State of Mind - jay z.mp3",
+"end of beginning - djo.mp3",
+"estate - negramaro.mp3",
+"farò di te un uomo - mulan.mp3",
+"felicità - albano.mp3",
+"fuori dal tunnel - caparezza.mp3",
+"gangnam style - psy.mp3",
+"Get Busy - sean paul.mp3",
+"Get Low - florida.mp3",
+"grace kelly - mika.mp3",
+"guerriero - marco mengoni.mp3",
+"happy - pharrell williams.mp3",
+"happy hour - ligabue.mp3",
+"Hey Ya! - outkast.mp3",
+"highway to hell - acdc.mp3",
+"hips don't lie - shakira.mp3",
+"hot n cold - katy perry.mp3",
+"How To Save A Life - the fray.mp3",
+"humble - kendrick lamar.mp3",
+"I Don't Care - fall out boy.mp3",
+"I Gotta Feeling - black eyed peas.mp3",
+"I took a pill in Ibiza L- mike posner .mp3",
+"i will always love you - whitney houston .mp3",
+"i'll be there - jess glynne.mp3",
+"I'm Blue - eiffel 65.mp3",
+"I'm Not The Only One - sam smith.mp3",
+"il pescatore - de andrè.mp3",
+"il volo - zucchero.mp3",
+"Im Yours - jason mraz.mp3",
+"in the end - linkin park.mp3",
+"io vagabondo - nomadi.mp3",
+"islanda - pinguini tattici nucleari.mp3",
+"It's My Life - bonjovi.mp3",
+"la cancion - j balvin bad bunny.mp3",
+"La Guerra Di Piero - gem boy.mp3",
+"la solitudine - laura pausini.mp3",
+"last christmas - wham.mp3",
+"let me love you - justin bieber.mp3",
+"lovely - billie eilish.mp3",
+"Love Generation - bob sinclair.mp3",
+"mamma mia - abba.mp3",
+"memories - david guetta.mp3",
+"mi fai impazzire - blanco.mp3",
+"never gonna give you up - rick astley.mp3",
+"no one - alicia keys.mp3",
+"non vivo più senza te - biagio antonacci.mp3",
+"notte prima degli esami - venditti.mp3",
+"numb - linkin park.mp3",
+"one dance - drake.mp3",
+"Panda - desiigner.mp3",
+"papaoutai - stromea.mp3",
+"passionfruit - drake.mp3",
+"party in the usa - miley cyrus.mp3",
+"Per Dimenticare - zero assoluto.mp3",
+"pianeti - ultimo.mp3",
+"poker face - lady gaga.mp3",
+"questo piccolo grande amore - claudio baglioni.mp3",
+"Radioactive - imagine dragons.mp3",
+"rasputin - majestic.mp3",
+"regalo più grande - tiziano ferro.mp3",
+"riccione - thegiornalisti.mp3",
+"Rise Up - yves la rock.mp3",
+"rolling in the deep - adele.mp3",
+"running up that hill - kate bush.mp3",
+"say something - christina aguilera.mp3",
+"see you again - wiz khalifa.mp3",
+"shakerando - rhove.mp3",
+"smooth criminal - mj.mp3",
+"solo una volta - alex britti.mp3",
+"smells like teen spirit - nirvana.mp3",
+"somebody that i used to know - gotye.mp3",
+"someone to love - lewis capaldi.mp3",
+"somewhere over the rainbow - Israel Kamakawiwole.mp3",
+"Stand by me - ben king.mp3",
+"stolen dance - milky chance.mp3",
+"Stronger - kanye west.mp3",
+"summer - calvin harris.mp3",
+"summertime sadness - lana del rey.mp3",
+"sunflower - post malone.mp3",
+"take me to church - hozier.mp3",
+"The Scientist - coldplay.mp3",
+"This is What you came for - calvin harris&rihanna.mp3",
+"tik tok - kesha.mp3",
+"torna a casa - maneskin.mp3",
+"Treasure - bruno mars.mp3",
+"Umbrella - rihanna.mp3",
+"una mattina - einaudi.mp3",
+"unwritten - natasha.mp3",
+"uptown funk - bruno mars.mp3",
+"Vamos a la playa - miranda.mp3",
+"vieni a ballare in puglia - caparezza.mp3",
+"viva la vida - coldplay.mp3",
+"wake me up - avicii.mp3",
+"wannabe - spice girls.mp3",
+"We Are The Champions - queen.mp3",
+"We Don't Talk Anymore - charlie puth ft selena gomez.mp3",
+"Welcome To My Life - simple plan.mp3",
+"What Do You Mean - Justin Bieber.mp3",
+"What Goes Around - timberlake.mp3",
+"What Is Love - Haddaway.mp3",
+"what makes you beautiful - 1d.mp3",
+"where is the love - black eyed peas.mp3",
+"Without Me - eminem.mp3",
+"wrecking ball - miley cyrus.mp3",
+"ymca - village people.mp3",
+"zombie - the cranberries.mp3"
+];
+
+function capitalize(s) {
+    return s.replace(/(?:^|\s)\S/g, c => c.toUpperCase());
+}
+
+const SONGS = FILE_LIST.filter(f => /\.mp3$/i.test(f)).map(f => {
+    const noExt = f.replace(/\.mp3$/i, '');
+    const dash = noExt.lastIndexOf(' - ');
+    if (dash !== -1) {
+        return {
+            title:  capitalize(noExt.substring(0, dash)),
+            artist: capitalize(noExt.substring(dash + 3)),
+            file:   MUSIC_FOLDER + f
+        };
+    }
+    return { title: capitalize(noExt), artist: '', file: MUSIC_FOLDER + f };
+});
+
+// ════════════════════════════════════════════════
+// STATO
+// ════════════════════════════════════════════════
+let teams = JSON.parse(localStorage.getItem('pettaquiz_teams') || '[]');
+let roundScores = {};
+let shuffled = [];
+let idx = 0;
+let audio = new Audio();
+let isPlaying = false;
+
+function init() {
+    teams.forEach(t => roundScores[t.id] = 0);
+    shuffled = [...SONGS].sort(() => 0.5 - Math.random());
+    idx = 0;
+    renderMaster();
+    updateGlobalUI();
+    loadSong();
+    audio.addEventListener('ended', stopAudio);
+    audio.addEventListener('timeupdate', updateProgress);
+}
+
+function loadSong() {
+    stopAudio();
+    const song = shuffled[idx];
+    document.getElementById('q-counter').innerText = `${idx + 1} / ${shuffled.length}`;
+    document.getElementById('song-title').innerText = song.title;
+    document.getElementById('song-artist').innerText = song.artist;
+    document.getElementById('reveal-box').style.visibility = 'hidden';
+    document.getElementById('btn-reveal').classList.remove('hidden');
+    document.getElementById('btn-next').classList.add('hidden');
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('time-display').innerText = '0:00';
+    document.getElementById('play-icon').className = 'fas fa-play';
+    audio.src = song.file;
+    audio.load();
+}
+
+function togglePlay() {
+    isPlaying ? pauseAudio() : playAudio();
+}
+
+function playAudio() {
+    audio.play().then(() => {
+        isPlaying = true;
+        document.getElementById('play-icon').className = 'fas fa-pause';
+        document.getElementById('vinyl').classList.add('spinning');
+        document.querySelectorAll('.eq-bar').forEach(b => b.classList.add('active'));
+    }).catch(e => console.error('Errore audio:', e));
+}
+
+function pauseAudio() {
+    audio.pause();
+    isPlaying = false;
+    document.getElementById('play-icon').className = 'fas fa-play';
+    document.getElementById('vinyl').classList.remove('spinning');
+    document.querySelectorAll('.eq-bar').forEach(b => b.classList.remove('active'));
+}
+
+function stopAudio() {
+    audio.pause();
+    audio.currentTime = 0;
+    isPlaying = false;
+    document.getElementById('play-icon').className = 'fas fa-play';
+    document.getElementById('vinyl').classList.remove('spinning');
+    document.querySelectorAll('.eq-bar').forEach(b => b.classList.remove('active'));
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('time-display').innerText = '0:00';
+}
+
+function updateProgress() {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    const s = Math.floor(audio.currentTime);
+    document.getElementById('time-display').innerText =
+        `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function reveal() {
+    document.getElementById('reveal-box').style.visibility = 'visible';
+    document.getElementById('btn-reveal').classList.add('hidden');
+    if (idx < shuffled.length - 1) document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function next() {
+    if (idx < shuffled.length - 1) { idx++; loadSong(); }
+    else endRound();
+}
+
+function renderMaster() {
+    const container = document.getElementById('master-console');
+    if (!teams.length) { container.style.display = 'none'; return; }
+    container.innerHTML = teams.map(t => `
+        <div class="flex flex-col items-center gap-1 px-4 border-r border-slate-100 last:border-0">
+            <span style="font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase;letter-spacing:.1em;">${t.name}</span>
+            <div style="display:flex;align-items:center;gap:14px;">
+                <button onclick="changeScore(${t.id}, -1)" class="master-btn-minus"><i class="fas fa-minus"></i></button>
+                <span id="rs-${t.id}" class="master-score-text">${roundScores[t.id]}</span>
+                <button onclick="changeScore(${t.id}, 1)" class="master-btn-plus"><i class="fas fa-plus"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function changeScore(tid, val) {
+    roundScores[tid] = Math.max(0, (roundScores[tid] || 0) + val);
+    document.getElementById(`rs-${tid}`).innerText = roundScores[tid];
+}
+
+function updateGlobalUI() {
+    document.getElementById('global-scores').innerHTML = teams.map(t => `
+        <div style="display:flex;flex-direction:column;align-items:center;padding:0 1rem;border-right:1px solid #faf5ff;" class="last:border-0">
+            <span style="font-size:9px;font-weight:900;color:#94a3b8;text-transform:uppercase;">${t.name}</span>
+            <span style="font-size:1.25rem;font-weight:900;color:#7c3aed;">${t.score}</span>
+        </div>
+    `).join('');
+}
+
+function endRound() {
+    stopAudio();
+    let max = -Infinity, winners = [];
+    for (let tid in roundScores) {
+        if (roundScores[tid] > max) { max = roundScores[tid]; winners = [tid]; }
+        else if (roundScores[tid] === max) winners.push(tid);
+    }
+    if (winners.length === 1 && max > 0) {
+        const winTeam = teams.find(t => t.id == winners[0]);
+        if (winTeam) {
+            winTeam.score += 1;
+            localStorage.setItem('pettaquiz_teams', JSON.stringify(teams));
+            document.getElementById('res-name').innerText = winTeam.name;
+        } else {
+            document.getElementById('res-name').innerText = "Vincitore!";
+        }
+        document.getElementById('res-icon').innerText = "🏆";
+    } else {
+        document.getElementById('res-name').innerText = "Pareggio!";
+        document.getElementById('res-icon').innerText = "🤝";
+    }
+    document.getElementById('result-popup').classList.remove('hidden');
+}
+
+init();
+</script>
+</body>
+</html>
