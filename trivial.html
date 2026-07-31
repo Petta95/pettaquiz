@@ -150,7 +150,7 @@
 
                 <div class="flex justify-center gap-6">
                     <button id="btn-reveal" onclick="reveal()" class="bg-green-600 hover:bg-green-700 text-white px-10 py-4 rounded-2xl font-black text-xl shadow-lg transition-all active:scale-95">RIVELA</button>
-                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-4 rounded-2xl font-black text-xl shadow-lg transition-all active:scale-95">AVANTI</button>
+                    <button id="btn-next" onclick="next()" class="bg-slate-800 hover:bg-black text-white px-10 py-4 rounded-2xl font-black text-xl shadow-lg transition-all active:scale-95">AVANTI</button>
                 </div>
             </div>
         </div>
@@ -223,7 +223,6 @@
             document.getElementById('q-text').innerText = q.Domanda;
             document.getElementById('reveal-box').classList.add('hidden');
             document.getElementById('btn-reveal').classList.remove('hidden');
-            document.getElementById('btn-next').classList.add('hidden');
 
             const opts = ['A', 'B', 'C', 'D'];
             document.getElementById('options-container').innerHTML = opts.map(l => `
@@ -244,7 +243,14 @@
             if(idx < currentQs.length - 1) document.getElementById('btn-next').classList.remove('hidden');
         }
 
-        function next() { idx++; showQuestion(); }
+        function next() {
+            if (idx < currentQs.length - 1) {
+                idx++;
+                showQuestion();
+            } else {
+                endRound();
+            }
+        }
 
         function renderMaster() {
             const container = document.getElementById('master-console');

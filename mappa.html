@@ -12,13 +12,12 @@
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body { 
-            font-family: 'Outfit', sans-serif; 
-            background: radial-gradient(circle at top left, #f0fdf4, #dcfce7); 
-            height: 100vh;
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top left, #f0fdf4, #dcfce7);
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
         }
 
         .indovina-chi-box {
@@ -30,10 +29,11 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            height: 68vh; 
+            height: 76vh;
             width: 100%;
-            max-width: 980px;
+            max-width: 1050px;
             margin-top: 16px;
+            margin-bottom: 16px;
         }
 
         #map-container {
@@ -190,7 +190,7 @@
                 <!-- Bottoni azione -->
                 <div class="flex justify-center gap-6 mt-3 mb-1 flex-shrink-0">
                     <button id="btn-reveal" onclick="reveal()" class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
-                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossimo</button>
+                    <button id="btn-next" onclick="next()" class="bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossimo</button>
                 </div>
 
             </div>
@@ -439,7 +439,6 @@ function showQuestion() {
     document.getElementById('state-name').innerText = state.name;
     document.getElementById('reveal-box').classList.add('hidden');
     document.getElementById('btn-reveal').classList.remove('hidden');
-    document.getElementById('btn-next').classList.add('hidden');
     zoomToCountry(state.lon, state.lat);
 }
 

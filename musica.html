@@ -13,10 +13,9 @@
         body {
             font-family: 'Outfit', sans-serif;
             background: radial-gradient(circle at top left, #f0fdf4, #dcfce7);
-            height: 100vh;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
         }
 
         .indovina-chi-box {
@@ -29,10 +28,11 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            height: 68vh;
+            min-height: 68vh;
             width: 100%;
             max-width: 850px;
             margin-top: 20px;
+            margin-bottom: 20px;
         }
 
         /* Disco vinile animato */
@@ -241,7 +241,7 @@
                 <!-- Bottoni -->
                 <div class="flex justify-center gap-6 flex-shrink-0">
                     <button id="btn-reveal" onclick="reveal()" class="bg-purple-600 hover:bg-purple-700 text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Qual è?</button>
-                    <button id="btn-next" onclick="next()" class="hidden bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
+                    <button id="btn-next" onclick="next()" class="bg-slate-800 hover:bg-black text-white px-10 py-3.5 rounded-2xl font-black text-xl shadow-xl transition-all active:scale-95 uppercase">Prossima</button>
                 </div>
 
             </div>
@@ -466,7 +466,6 @@ function loadSong() {
     document.getElementById('song-artist').innerText = song.artist;
     document.getElementById('reveal-box').style.visibility = 'hidden';
     document.getElementById('btn-reveal').classList.remove('hidden');
-    document.getElementById('btn-next').classList.add('hidden');
     document.getElementById('progress-fill').style.width = '0%';
     document.getElementById('time-display').innerText = '0:00';
     document.getElementById('play-icon').className = 'fas fa-play';
